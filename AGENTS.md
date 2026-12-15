@@ -1,6 +1,6 @@
 # agy-rules-quota-monitor
 
-- **Project abbreviation:** `RQM` (pending user confirmation)
+- **Project abbreviation:** `ARQM`
 - **Purpose:** Zero-token weekly check of Antigravity customization overhead (global rules + plugin skill frontmatter + MCP tool declarations) vs. total tokens across trailing 7 days in `transcript.jsonl`.
 - **Key paths:**
   - Measurement script: `scripts/measure_rules_quota.py` (reads `~/.gemini/config/plugins`, `~/.gemini/config/plugins.json`, `~/.gemini/antigravity/mcp`, and `~/.gemini/antigravity/brain/*/.system_generated/logs/transcript.jsonl`).
