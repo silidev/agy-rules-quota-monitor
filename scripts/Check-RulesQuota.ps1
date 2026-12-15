@@ -21,7 +21,10 @@ if ($report.exceeds_threshold -or $ForceNotify) {
     $title = "Antigravity Rules-Anteil: $($report.overhead_pct) %"
     $body = "Letzte $($report.days) Tage: $($report.overhead_per_step) Customizations-Tokens/Schritt " +
             "($($report.conversations) Chats, $($report.steps) Schritte, Cache $($report.cache_hit_pct) %)."
-    New-BurntToastNotification -Text $title, $body
+    $binding = New-BTBinding -Children (New-BTText -Text $title), (New-BTText -Text $body)
+    $visual = New-BTVisual -BindingGeneric $binding
+    $content = New-BTContent -Visual $visual -ActivationType Background
+    Submit-BTNotification -Content $content
 }
 
 $report | ConvertTo-Json -Compress
