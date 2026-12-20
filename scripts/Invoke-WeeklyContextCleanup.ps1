@@ -54,13 +54,12 @@ Weekly Antigravity fresh-conversation context cleanup (automated run):
 1. Measure current customization token overhead by running:
    python "$MeasureScriptPath" --days 7
 2. Inspect always-loaded context for fresh conversations:
-   - GMD main rules: C:\Users\helge\.gemini\config\plugins\GMD - Global Agents-md\rules\AGENTS.md
-   - Other active plugin rules listed in C:\Users\helge\.gemini\config\plugins.json
+   - Global plugin rules and plugin manifests listed in `$env:USERPROFILE\.gemini\config\plugins.json`
    - Active skill frontmatter descriptions and MCP tool declarations
 3. Identify concrete, high-value ways to shorten/deduplicate always-loaded rules or offload mechanical checks into zero-token hooks/scripts.
-4. Before editing GMD, read the gmd-maintenance skill (and coding-standards if changing scripts/hooks). Preserve fixed rule IDs, rule nuances, and existing behavior.
-5. If worthwhile token savings exist: apply the edits directly, run all relevant unit tests (e.g. node --test on GMD hook tests), and commit cleanly using Conventional Commits (push if a remote is configured). If everything is already lean and no worthwhile cuts exist, make no edits and finish briefly.
-6. End with a concise German summary (before/after token delta and commits, if any).
+4. Preserve fixed rule IDs, rule nuances, and existing behavior.
+5. If worthwhile token savings exist: apply the edits directly, run all relevant unit tests, and commit cleanly using Conventional Commits (push if a remote is configured). If everything is already lean and no worthwhile cuts exist, make no edits and finish briefly.
+6. End with a concise summary (before/after token delta and commits, if any).
 "@
 }
 
@@ -91,10 +90,10 @@ if (-not $Force -and (Test-AlreadyCompletedThisWeek -StatePath $statePath -WeekK
     exit 0
 }
 
-$gmdDir = 'C:\Users\helge\.gemini\config\plugins\GMD - Global Agents-md'
+$pluginsConfig = Join-Path $env:USERPROFILE '.gemini\config\plugins.json'
 $measureScript = Join-Path $PSScriptRoot 'measure_rules_quota.py'
-if (-not (Test-Path -LiteralPath 'L:\ObsSync\o1\agyNotes') -or -not (Test-Path -LiteralPath $gmdDir) -or -not (Test-Path -LiteralPath $measureScript)) {
-    Write-CleanupLog -LogPath $logPath -Message "Defer ($weekKey): required paths not yet available (L: or GMD missing)."
+if (-not (Test-Path -LiteralPath $pluginsConfig) -or -not (Test-Path -LiteralPath $measureScript)) {
+    Write-CleanupLog -LogPath $logPath -Message "Defer ($weekKey): required paths not yet available (plugins.json or measure script missing)."
     exit 1
 }
 

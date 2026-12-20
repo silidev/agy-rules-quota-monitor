@@ -8,7 +8,10 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $runner = Join-Path $PSScriptRoot 'Invoke-WeeklyContextCleanup.ps1'
-$pwsh = 'C:\Users\helge\AppData\Local\Microsoft\WindowsApps\pwsh.exe'
+$pwsh = Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\pwsh.exe'
+if (-not (Test-Path -LiteralPath $pwsh)) {
+    $pwsh = (Get-Command pwsh.exe -ErrorAction Stop).Source
+}
 $args = "--headless `"$pwsh`" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File `"$runner`""
 
 $action = New-ScheduledTaskAction -Execute 'C:\Windows\System32\conhost.exe' -Argument $args
