@@ -76,6 +76,30 @@ class TestMeasureRulesQuota(unittest.TestCase):
             self.assertEqual(report["total_tokens"], 2000)
             self.assertEqual(report["exceeds_threshold"], True)
 
+    def test_disabled_plugins_excluded_and_standalone_skills_counted(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            config_dir = root / "config"
+            agy_dir = root / "antigravity"
+
+            # Disabled plugin should be ignored
+            disabled_skill = config_dir / "plugins" / "off-plug" / "skills" / "s1" / "SKILL.md"
+            disabled_skill.parent.mkdir(parents=True)
+            disabled_skill.write_text("---\nname: s1\ndescription: " + "z" * 300 + "\n---\n", encoding="utf-8")
+            (config_dir / "config.json").write_text(
+                json.dumps({"plugins": {"off-plug": {"enabled": False}}}),
+                encoding="utf-8",
+            )
+
+            # Standalone skill under config/skills should be counted
+            standalone = config_dir / "skills" / "solo" / "SKILL.md"
+            standalone.parent.mkdir(parents=True)
+            standalone.write_text("---\nname: solo\ndescription: short\n---\n", encoding="utf-8")
+
+            report = mrq.compute_report(config_dir, agy_dir, days=7, threshold_pct=20.0)
+            self.assertGreater(report["skills_tokens"], 0)
+            self.assertLess(report["skills_tokens"], 100)
+
     def test_empty_brain_returns_zero_without_error(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

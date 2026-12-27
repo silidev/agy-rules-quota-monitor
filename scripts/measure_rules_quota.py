@@ -8,12 +8,34 @@ import json
 from pathlib import Path
 
 
+def _load_disabled_plugins(config_dir: Path) -> set[str]:
+    """Return plugin directory names explicitly disabled in config.json."""
+    cfg_path = config_dir / "config.json"
+    if not cfg_path.is_file():
+        return set()
+    try:
+        data = json.loads(cfg_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return set()
+    plugins = data.get("plugins", {})
+    if not isinstance(plugins, dict):
+        return set()
+    return {
+        name for name, info in plugins.items()
+        if isinstance(info, dict) and info.get("enabled") is False
+    }
+
+
 def discover_plugin_dirs(config_dir: Path) -> list[Path]:
-    """Return all enabled plugin directories from global plugins and plugins.json."""
+    """Return enabled plugin directories from global plugins and plugins.json."""
+    disabled = _load_disabled_plugins(config_dir)
     dirs: list[Path] = []
     global_plugins = config_dir / "plugins"
     if global_plugins.is_dir():
-        dirs.extend(p for p in global_plugins.iterdir() if p.is_dir())
+        dirs.extend(
+            p for p in global_plugins.iterdir()
+            if p.is_dir() and p.name not in disabled
+        )
 
     plugins_json = config_dir / "plugins.json"
     if plugins_json.is_file():
@@ -21,6 +43,8 @@ def discover_plugin_dirs(config_dir: Path) -> list[Path]:
         for entry in data.get("entries", []):
             base = Path(entry.get("path", ""))
             for name in entry.get("include_only", []):
+                if name in disabled:
+                    continue
                 candidate = base / name
                 if candidate.is_dir():
                     dirs.append(candidate)
@@ -38,11 +62,13 @@ def estimate_rules_tokens(plugin_dirs: list[Path]) -> int:
     return round(chars / 3)
 
 
-def estimate_skills_tokens(plugin_dirs: list[Path]) -> int:
-    """Estimate token count for plugin skill frontmatter descriptions."""
+def estimate_skills_tokens(plugin_dirs: list[Path], config_dir: Path | None = None) -> int:
+    """Estimate token count for plugin and standalone skill frontmatter descriptions."""
+    skill_roots = [pdir / "skills" for pdir in plugin_dirs]
+    if config_dir is not None:
+        skill_roots.append(config_dir / "skills")
     chars = 0
-    for pdir in plugin_dirs:
-        skills_dir = pdir / "skills"
+    for skills_dir in skill_roots:
         if not skills_dir.is_dir():
             continue
         for skill_md in skills_dir.glob("*/SKILL.md"):
@@ -124,7 +150,7 @@ def compute_report(
 
     plugin_dirs = discover_plugin_dirs(config_dir)
     rules_tokens = estimate_rules_tokens(plugin_dirs)
-    skills_tokens = estimate_skills_tokens(plugin_dirs)
+    skills_tokens = estimate_skills_tokens(plugin_dirs, config_dir)
     mcp_tokens = estimate_mcp_tokens(antigravity_dir / "mcp")
     overhead_per_step = rules_tokens + skills_tokens + mcp_tokens
 

@@ -63,6 +63,14 @@ Weekly Antigravity fresh-conversation context cleanup (automated run):
 "@
 }
 
+function Get-CleanupAgyArgs {
+    param(
+        [string]$Model,
+        [string]$Prompt
+    )
+    return @('--mode', 'auto', '--dangerously-skip-permissions', '--model', $Model, '--print', $Prompt)
+}
+
 function Send-CleanupToast {
     param([string]$Title, [string]$Body)
     try {
@@ -115,7 +123,8 @@ if ($DryRun) {
 }
 
 Write-CleanupLog -LogPath $logPath -Message "Starting weekly context cleanup ($weekKey, model=$Model)."
-$output = & $AgyPath --print --mode auto --dangerously-skip-permissions --model $Model $prompt 2>&1
+$agyArgs = Get-CleanupAgyArgs -Model $Model -Prompt $prompt
+$output = & $AgyPath @agyArgs 2>&1
 $exitCode = $LASTEXITCODE
 
 if ($exitCode -eq 0) {
